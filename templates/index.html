@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LoanIQ AI | Decision Engine</title>
+    <style>
+        :root { --sky: #38bdf8; --bg: #0f172a; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; color: white; display: flex; justify-content: center; padding: 40px; }
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); width: 100%; max-width: 500px; }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .input-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 5px; }
+        .input-group input { width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; }
+        button { width: 100%; padding: 12px; margin-top: 20px; background: var(--sky); border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .show { display: block; margin-top: 20px; padding: 20px; border-radius: 10px; text-align: center; }
+        .approved { background: rgba(34, 211, 165, 0.2); border: 1px solid #22d3a5; }
+        .denied { background: rgba(248, 113, 113, 0.2); border: 1px solid #f87171; }
+        .error { background: rgba(234, 179, 8, 0.2); border: 1px solid #eab308; }
+    </style>
+</head>
+<body>
+<div class="glass-card">
+    <header><h1>LoanIQ <span style="color:var(--sky)">AI Engine</span></h1></header>
+    <form id="loanForm">
+        <div class="input-grid">
+            <div class="input-group"><label>Age</label><input type="text" id="age" value="35"></div>
+            <div class="input-group"><label>Credit Score</label><input type="text" id="credit_score" value="750"></div>
+            <div class="input-group"><label>Income</label><input type="text" id="income" value="600000"></div>
+            <div class="input-group"><label>DTI Ratio (%)</label><input type="text" id="dtir1" value="35"></div>
+            <div class="input-group"><label>Property Val</label><input type="text" id="property_value" value="2500000"></div>
+            <div class="input-group"><label>Loan Amt</label><input type="text" id="loan_amount" value="1500000"></div>
+            <div class="input-group"><label>Interest</label><input type="text" id="rate_of_interest" value="8.5"></div>
+        </div>
+        <button type="submit" id="submitBtn">Run Assessment</button>
+    </form>
+    <div id="resultBox" style="display:none;"></div>
+</div>
+
+<script>
+    document.getElementById('loanForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const box = document.getElementById('resultBox');
+        
+        const payload = {
+            age: document.getElementById('age').value,
+            credit_score: document.getElementById('credit_score').value,
+            income: document.getElementById('income').value,
+            dtir1: document.getElementById('dtir1').value,
+            property_value: document.getElementById('property_value').value,
+            loan_amount: document.getElementById('loan_amount').value,
+            rate_of_interest: document.getElementById('rate_of_interest').value
+        };
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            
+            const data = await response.json();
+            
+            box.style.display = 'block';
+            if (data.result === 'Error') {
+                box.className = 'show error';
+                box.innerHTML = `<h3>⚠️ Server Error</h3><p>Check the terminal running app.py</p>`;
+            } else {
+                box.className = data.result === 'Approved' ? 'show approved' : 'show denied';
+                box.innerHTML = `<h3>${data.result === 'Approved' ? '✨ Loan Approved' : '🚫 Application Denied'}</h3><p>Confidence: ${data.score}</p>`;
+            }
+        } catch (err) {
+            box.style.display = 'block';
+            box.className = 'show error';
+            box.innerHTML = `<h3>⚠️ Connection Error</h3><p>Could not reach the AI Engine.</p>`;
+        }
+    });
+</script>
+</body>
+</html>
